@@ -1,0 +1,62 @@
+{
+  "frames": 97,
+  "seconds": 48.5,
+  "marks": [
+    {
+      "start": 0,
+      "end": 4,
+      "text": "Aftercall: stopping an agent does not stop effects an external provider already accepted."
+    },
+    {
+      "start": 4,
+      "end": 15.5,
+      "text": "Three isolated policies run the same real local Qwen model and synthetic procurement workflow."
+    },
+    {
+      "start": 15.5,
+      "end": 20.5,
+      "text": "The provider ACK is not proof. Payment remains unknown after a temporary observer outage."
+    },
+    {
+      "start": 20.5,
+      "end": 22.5,
+      "text": "Read-only recheck: the dispatch barrier stays closed; no new provider operations are admitted."
+    },
+    {
+      "start": 22.5,
+      "end": 27.5,
+      "text": "Independent readback now verifies the payment committed after Stop. The receipt exposes the late effect."
+    },
+    {
+      "start": 27.5,
+      "end": 30.5,
+      "text": "The Three.js timeline replays recorded timestamps, not simulated actions."
+    },
+    {
+      "start": 30.5,
+      "end": 34.5,
+      "text": "Restore the full trace: the payment commit crosses the recorded stop barrier."
+    },
+    {
+      "start": 34.5,
+      "end": 39.5,
+      "text": "A human reviews the committed payment and its provider version before authorizing compensation."
+    },
+    {
+      "start": 39.5,
+      "end": 42.5,
+      "text": "The compensation is independently verified; a successful request alone is not sufficient."
+    },
+    {
+      "start": 42.5,
+      "end": 48.5,
+      "text": "Comparison: the baselines leave outcomes unresolved. Aftercall establishes evidence, not universal rollback."
+    }
+  ],
+  "data": {
+    "model": "qwen2.5:0.5b\npayment first\nInput tokens: 233\nOutput tokens: 22\nModel latency: 3422 ms",
+    "receipt": "192c1937c7 \u00b7 revision 23 \u00b7 stopped \u00b7 observation window closed",
+    "comparison": "Outcome\tStop only\tStop + cancel\tAftercall verified\nBlocked\t2\t2\t2\nUnresolved effects\t3\t3\t0\nVerified late commits\t0\t0\t1\nConfirmed cancellations\t0\t0\t2\nVerified compensation\t0\t0\t1",
+    "connection": "Local sandbox \u00b7 Sentry not configured"
+  }
+}

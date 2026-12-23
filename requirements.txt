@@ -1,0 +1,2 @@
+# SDK version actually validated against the local transport receiver.
+sentry-sdk==2.78.0
