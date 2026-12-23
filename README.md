@@ -1,30 +1,59 @@
-# Aftercall — post-cancellation reconciliation
+<h1 align="center">Aftercall</h1>
+<p align="center"><strong>Verify what your agents actually changed.</strong></p>
+<p align="center">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" />
+  <img alt="Sentry Agent Tracing" src="https://img.shields.io/badge/Sentry-Agent%20Tracing-362D59?style=flat-square&logo=sentry&logoColor=white" />
+  <img alt="Ollama" src="https://img.shields.io/badge/Ollama-Local%20inference-333333?style=flat-square&logo=ollama&logoColor=white" />
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-Durable%20ledger-003B57?style=flat-square&logo=sqlite&logoColor=white" />
+  <img alt="Three.js" src="https://img.shields.io/badge/Three.js-Effect%20replay-333333?style=flat-square&logo=threedotjs&logoColor=white" />
+</p>
+<p align="center">
+  <a href="https://dev.to/harshita445/i-stopped-my-ai-agent-its-payment-still-went-through-49pm"><strong>Challenge submission</strong></a> &nbsp;·&nbsp;
+  <a href="https://drive.google.com/file/d/1g2PV2Kde4Qd8V9SYZhQ8PhBI4whS6uT6/view">Current demo</a> &nbsp;·&nbsp;
+  <a href="RESULTS.md">Experimental results</a> &nbsp;·&nbsp;
+  <a href="RELEASE.md">Release notes</a>
+</p>
 
-**Verify what your agents actually changed.**
+---
 
-Stopping an AI agent is not equivalent to stopping effects that another system already accepted.
-Aftercall is a **local sandbox** for finding, reconciling and safely compensating those effects.
+## The problem
 
-[Read the Sentry challenge submission](https://dev.to/harshita445/i-stopped-my-ai-agent-its-payment-still-went-through-49pm) | [Watch the live demo](https://drive.google.com/file/d/1g2PV2Kde4Qd8V9SYZhQ8PhBI4whS6uT6/view)
+**Stopping an agent does not stop work an external service has already accepted.** A payment can commit after a cancellation acknowledgement. A notification can be irreversible. A network error can hide the actual outcome.
 
-![Aftercall architecture](docs/architecture.png)
+Aftercall is a working local research sandbox for post-cancellation reconciliation of tool-using agents. It distinguishes what was requested, what was acknowledged, what actually happened, and what can safely be recovered.
 
-## Run on Windows (Python 3.10+)
+> This is a synthetic procurement provider with its own durable ledger and worker. No real funds, orders, notifications or shipments are sent.
 
-For a one-command local demo with an existing Ollama installation:
+## What Aftercall does
+
+| Capability | How it works |
+| :--- | :--- |
+| **Stop barrier** | Serializes dispatch admission and stop in one gateway process; records intent before network I/O. |
+| **Independent reconciliation** | Reads provider state through a separate scoped observer role. A cancellation ACK is not proof. |
+| **Evidence-based receipt** | Distinguishes confirmed cancellations, late commits, irreversible and unknown effects. |
+| **Human-approved recovery** | Compensates eligible committed operations with exact provider-version checks, then independently verifies the outcome. |
+| **Resilience** | Retries lost cancellation responses with stable IDs; supports bounded read-only rechecks of unknown outcomes. |
+| **Observable execution** | Sentry model, tool, provider and recovery spans; Three.js replay of recorded dispatch and outcome events. |
+
+## Architecture
+
+![Aftercall architecture](aftercall-github-upload/docs/architecture.png)
+
+The gateway and provider are independent HTTP processes with separate SQLite databases. The provider's asynchronous job may finish even after stop. The policy cannot access the privileged experiment oracle; it must use the scoped read endpoint instead. Recovery validates the provider version, approval expiry and compensation ID atomically at the provider. Ambiguous recovery is not automatically replayed.
+
+## Quick start
+
+Clone the repository and enter the complete application directory (it currently contains the bundled UI and tests):
 
 ```powershell
+git clone https://github.com/Harshita445/aftercall.git
+cd aftercall/aftercall-github-upload
 python launch.py --local-ollama --open
 ```
 
-The launcher copies only the selected local model into a temporary isolated
-store (default `qwen2.5:0.5b`, no download), starts the two sandbox services,
-and keeps them running until Ctrl+C. To use a different installed model add
-`--model MODEL:TAG`. It does not configure or log your Sentry credentials.
-For the real Sentry run, first install the SDK and add `--sentry`; if no DSN
-is set, the launcher prompts privately in your terminal.
+Requires Python 3.10+ and an existing Ollama installation with the installed default model `qwen2.5:0.5b`. Add `--model MODEL:TAG` for a different installed model. No model is downloaded by the launcher.
 
-Open two terminals in this folder:
+**Without a model**, open two terminals in that same directory:
 
 ```powershell
 # Terminal 1
@@ -33,191 +62,66 @@ python provider.py
 python app.py
 ```
 
-Open http://127.0.0.1:8765. Pick **Late payment commitment**, **Scripted experiment**, and
-**After 4 admitted tools**. Run the comparison. Click the Aftercall verified tab; watch the payment
-move from pending to committed despite an accepted cancellation, shipment blocked, and notification
-marked irreversible. Approve payment compensation only after seeing the committed receipt.
-The provider's independent readback must say compensated for that to count.
+Visit [localhost:8765](http://127.0.0.1:8765), select **Late payment commitment → Scripted experiment → After 4 admitted tools**, and run the comparison. Inspect the Aftercall verified receipt, use the recorded topology replay, approve compensation only for an eligible committed operation, and verify its provider readback.
 
-The Effect topology is a locally bundled Three.js view of actual dispatch and
-provider outcome timestamps. Drag to orbit, choose an operation to inspect,
-and use the recorded event replay slider to step through the topology. Replay
-is visual and read-only; the cancellation receipt below always shows the latest
-verified state, not a historical reconstruction of every observer transition.
+## Experimental evidence
 
-Three isolated policies use the same sandbox workflow:
+48 scripted sandbox runs: four provider profiles × four stop targets × three policies (16 runs and 40 admitted operations per policy).
 
-* Stop only: deny subsequent tool dispatch, no external cancellation or observer.
-* Stop + cancel: additionally ask the provider to cancel; ACK is explicitly not proof.
-* Aftercall verified: additionally read the authoritative provider ledger through a separate role.
+| Observed metric | Stop only | Stop + cancel | Aftercall verified |
+| :--- | ---: | ---: | ---: |
+| Actual late commits | 32 | 10 | 10 |
+| Unresolved provider outcomes | 40 | 40 | **2** |
+| Independently verified late commits | 0 | 0 | **8** |
+| Confirmed cancellations | 0 | 0 | **22** |
+| Provider acceptance after barrier | 0 | 0 | 0 |
 
-Historical telemetry identifiers retain the original `recall.*` namespace for trace compatibility. The project was renamed Aftercall after collecting the Sentry evidence.
+**95% fewer unresolved observations** in this finite scripted suite. Verification did not prevent more late commits than cancel-only; it revealed what happened. Two unavailable observers remained unknown. Neither baseline falsely claimed confirmation.
 
-## Architecture
+Additional evidence includes 15 actual local Ollama planning calls, a held-out model-policy rejection that admitted zero provider jobs, and nine live-model resilience trials against synthetic provider faults. See [results and limitations](RESULTS.md), [scripted data](benchmark-results.json), [local model data](live-ollama-results.json), and [resilience trials](resilience-live-results.json).
 
-```text
-Agent/model -> gateway (SQLite dispatch intent + stop barrier)
-                     | writer role
-                     v
-              provider HTTP process -> provider SQLite + async worker
-                     ^
-                     | observer role, scoped run/operation
-              reconciliation -> cancellation receipt -> operator approval
-```
+## Sentry integration
 
-Both services bind to localhost and have **different databases**. Provider work persists and
-can complete independently of the agent process. The gateway persists intent before network I/O
-and serializes admission and Stop with a lock. Intent is treated as uncertain after a crash rather
-than blindly replayed. Provider idempotency keys bind run + tool + profile. A separate read
-endpoint can fail even while the write worker succeeds. The experiment oracle is a third role
-and is inaccessible to the policy's receipt logic. The local demo roles use known development
-tokens by default; configure random tokens for serious local tests. This is not production auth.
-
-The stop barrier is **single gateway process only**. A stop request may wait for an already
-admitted HTTP call; the stored barrier timestamp is its linearization point, not the instant
-of a UI click. A distributed/multi-gateway deployment would require a shared fencing contract.
-The independent provider's state is simulated business truth, not a real banking system.
-The two processes share a host clock. No real authorization, funds, email or shipment is sent.
-
-Recovery requires stopped verified run, known committed reversible operation, same scoped
-resource, exact provider version, and an explicit operator action. The provider atomically
-validates version, approval expiry, and compensation ID in its own database. The receipt
-reports compensated only after independent readback. Irreversible notifications require
-manual review. A failed or uncertain compensation remains unsettled. Receipt JSON is not a
-cryptographically signed proof.
-
-## Real agent and Sentry (submission gate)
-
-Install the optional SDK:
+The published [Sentry challenge article](https://dev.to/harshita445/i-stopped-my-ai-agent-its-payment-still-went-through-49pm) provides cloud-trace screenshots and trace identifiers from the submission run. The local benchmark files are separate experiments, not cloud-ingestion evidence.
 
 ```powershell
 python -m pip install -r requirements.txt
+python launch.py --local-ollama --sentry --open
 ```
 
-In each terminal, securely set the following environment variables (do not put secrets into
-Git or the demo recording):
+Configure your project DSN privately when prompted. Never commit credentials. Choose **Live model** to generate actual model and tool spans; scripted mode does not manufacture model/token spans. Inspect model requests, real token usage, tool execution, propagated HTTP traces, external commitment, cancellation, observer readback and compensation.
 
-```powershell
-$env:SENTRY_DSN = "<your Sentry project's DSN>"
-$env:RECALL_MODEL = "<actual model ID>"
-$env:RECALL_MODEL_URL = "<provider's full OpenAI-compatible /chat/completions URL>"
-$env:RECALL_MODEL_PROVIDER = "openai"
-# Set RECALL_API_KEY privately using your own provider's API key, if required.
-```
+Historical telemetry retains the `recall.*` namespace for trace compatibility. The native Ollama tool call selects a constrained procurement ordering; the gateway validates the resulting plan and executes the scheduled operations. It is not an unrestricted autonomous agent.
 
-An OpenAI-compatible model must support multiple function calls in one response. It chooses a
-dependency-valid ordering from five specific sandbox functions; no arbitrary URLs, arguments or
-shell calls are allowed. The gateway validates the complete plan before executing any calls.
-This is a constrained batch-planning harness, not a general autonomous agent.
+## Reproduce the experiments
 
-The native Ollama adapter instead uses `RECALL_MODEL_PROVIDER=ollama` and its
-`/api/chat` endpoint. The model calls `schedule_procurement` with one of two
-possible middle-action orders. The scheduler expands the actual native tool
-call to a dependency-valid five-operation workflow. The deterministic
-`RECALL_REQUIRED_ORDER` policy (default `payment_first`) rejects a conflicting
-model choice before the gateway admits a provider operation. We measured an
-actual model failure on the inverse ordering and verified zero external jobs.
-The model's native call is distinct from the subsequent gateway tool execution
-spans; the app does not claim the model directly emitted all five calls.
-
-Restart both services; choose **Live model**. SDK 2.x manual spans track the actual model request,
-actual tool executions, provider dispatch, external commit, barrier, cancel, observation and
-recovery. Recorded token usage comes only from the real response. A trace propagates across
-the localhost HTTP boundary, and run/operation IDs correlate asynchronous work.
-Scripted experiments deliberately do not manufacture model/token spans. Inspect the AI Agents
-dashboard, trace waterfall and Conversations in Sentry; verify model, tool and token data,
-record trace IDs, screenshots and latency/cost as displayed. No claim of live telemetry success
-until this is actually done.
-
-Docs:
-- https://docs.sentry.io/platforms/python/agent-tracing/manual-instrumentation/
-- https://docs.sentry.io/product/agents/conversations/
-
-## Evidence and experiments
+From the complete application directory:
 
 ```powershell
 python -m unittest discover -s tests -v
 python benchmark.py --scale .3 --output benchmark-results.json
-# Optional, requires credentials and Sentry (incurs model requests):
-python benchmark.py --live --scale 1 --repeat 5 --output live-results.json
-# Reproduce our actual local-model experiment without external model APIs:
-python benchmark.py --local-ollama --repeat 5 --scale .3 --output live-ollama-results.json --evidence live-ollama-evidence.jsonl
-# Reproduce the model policy-rejection case:
+python benchmark.py --local-ollama --repeat 5 --scale .3 --output live-ollama-results.json
 python live_policy_evidence.py
-```
-
-The benchmark launches separate gateway and provider subprocesses with fresh database files.
-It compares 4 provider profiles x 4 stop admission counts x 3 policies (48 runs); each run stops
-after the given observed admission count, and the privileged oracle evaluates terminal truth.
-Wall-clock scheduling is not deterministic, so admission mismatches are recorded. Timing at
-scale .3 is scaled sandbox time, not a production latency measure. The live experiment is separate,
-only the race profile at target four, and actual model outputs may choose a different order.
-
-Metrics include actual and verified late commits, unknowns, confirmed cancellations, false
-confirmed cancellations, cancellation ACKs that were not actually cancelled, dispatch after
-barrier, provider checks and settle time. Do not present synthetic results as production outcomes.
-Never label ACK-only results as falsely confirmed by this baseline; the metric demonstrates
-what would go wrong if an application incorrectly treated ACK as proof.
-
-## Submission status
-
-Published December 23, 2026. The DEV article includes authenticated Sentry screenshots, trace IDs and the demo. The local source and public synthetic benchmark summaries are reproduced here. This is a human-directed project developed with AI assistance; AI-generated article content is disclosed on DEV.
-
-## Known limits
-
-No real financial operations, live model results or Sentry receipts are included in the scripted
-benchmark. No secure multi-tenant authorization, cross-host consensus, full saga dependency
-planner, callback ordering, production signed receipts or universal exactly-once semantics.
-Polling is bounded; unresolved effects stay visible. No claim of first-ever recovery or rollback.
-
-## V4 resilience and incident history
-
-The dashboard now lists the 30 most recent locally persisted receipts, not
-just the current comparison. For a stopped verified run with an unresolved
-effect, **Recheck unknown effects** opens a fresh bounded read-only window
-(maximum three). It does not reopen the dispatch barrier or resend a
-cancellation/compensation. A temporary observer outage can therefore resolve
-later, whereas a permanent outage remains unknown.
-
-The additional provider profiles simulate a recoverable observer outage, a
-lost cancellation response, and a lost compensation response plus temporary
-observer unavailability. Cancellation retries have a three-attempt cap
-and exponential backoff with a stable operation ID. An ambiguous compensation
-is never replayed automatically: its durable approval is reconciled via
-independent readback even after the original observation window or gateway
-restart. The last evidence snapshot remains available, explicitly marked
-historical when the current compensation outcome is unknown. A checksum on
-new receipts provides consistency checking, not an authenticated signature.
-
-```powershell
 python resilience_benchmark.py --live --repeat 3 --output resilience-live-results.json
-python receipt_check.py path-to-exported-receipt.json
 ```
 
-The local gateway also rejects non-loopback Host headers, cross-origin
-browser requests and non-JSON writes. This is defense in depth for the
-local sandbox, not production authentication or multi-tenant authorization.
+| Source | Responsibility |
+| :--- | :--- |
+| [app.py](app.py), [engine.py](engine.py) | Gateway, stop barrier, policy, receipts and recovery |
+| [provider.py](provider.py) | Independent provider ledger and worker |
+| [telemetry.py](telemetry.py), [verify_sentry.py](verify_sentry.py) | Trace instrumentation and read-only ingestion verification |
+| [ollama_local.py](ollama_local.py) | Native local-model adapter |
+| [static/](aftercall-github-upload/static), [tests/](aftercall-github-upload/tests) | Dashboard, Three.js replay and test suite |
 
-## Submission ingestion verification (requires your Sentry account)
+## Scope and limitations
 
-After configuring the SDK/DSN and running a live benchmark, verify the traces
-in the actual Sentry Agents and Traces dashboards. Alternatively the read-only
-API verifier checks exact trace IDs, model/tool span types, reported token
-counts and reconciliation spans using an org-read token:
+- Local release candidate, not a production multi-tenant system or real payment processor.
+- Single-process stop barrier; distributed deployments would need shared fencing. Stop may wait for an admitted HTTP call.
+- Bounded observation; unavailable or irreversible effects may remain unsettled. Receipts have consistency checks, not authenticated signatures.
+- Synthetic provider outcomes are not commercial outcomes, and scaled timings are not production latency measurements.
 
-```powershell
-python verify_sentry.py --org YOUR_ORG --project YOUR_PROJECT --results live-ollama-results.json
-```
+For the complete implementation notes, environment setup, evidence reproduction and limitations, see the [technical guide](aftercall-github-upload/README.md) and [release notes](RELEASE.md).
 
-The verifier prompts for a token if not already supplied privately as
-`SENTRY_AUTH_TOKEN`. It writes a local verification file, does not modify
-Sentry, and refuses results that lack actual SDK trace IDs. The API's
-conversation route is experimental; dashboard inspection remains the fallback.
+---
 
-## Release candidate interface and local hardening
-
-The incident workspace includes a responsive navigation rail, policy-specific
-receipts, model usage, a focused human approval dialog, persisted history, and
-recorded benchmark evidence (separate from current experiments). See
-[RELEASE.md](RELEASE.md) for release checks, safeguards, deployment boundaries,
-and the remaining Sentry submission gate.
+Submitted to the Sentry Agent Tracing Challenge on December 23, 2026. This is a human-directed project developed with AI assistance; the article includes its disclosure.
