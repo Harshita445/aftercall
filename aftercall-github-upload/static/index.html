@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Verify external agent effects after cancellation.">
+<title>Aftercall | Agent incident console</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<a class="skip" href="#workspace">Skip to workspace</a>
+<aside class="sidebar">
+<a class="brand" href="#workspace" aria-label="Aftercall home"><span class="mark" aria-hidden="true"></span><span>aftercall<span class="brand-sub">AGENT RELIABILITY</span></span></a>
+<nav aria-label="Workspace"><div class="nav-label">Workspace</div><a aria-label="Experiment lab" href="#workspace" class="nav-current"><svg aria-hidden="true" focusable="false"
+  class="lucide lucide-flask-conical"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" />
+  <path d="M6.453 15h11.094" />
+  <path d="M8.5 2h7" />
+</svg>
+ <span class="nav-text">Experiment lab</span><span class="nav-short" aria-hidden="true">Lab</span></a><a aria-label="Incident receipt" href="#receipt"><svg aria-hidden="true" focusable="false"
+  class="lucide lucide-clipboard-list"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+  <path d="M12 11h4" />
+  <path d="M12 16h4" />
+  <path d="M8 11h.01" />
+  <path d="M8 16h.01" />
+</svg>
+ <span class="nav-text">Incident receipt</span><span class="nav-short" aria-hidden="true">Receipt</span></a><a aria-label="Policy comparison" href="#compare"><svg aria-hidden="true" focusable="false"
+  class="lucide lucide-columns-3"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M9 3v18" />
+  <path d="M15 3v18" />
+</svg>
+ <span class="nav-text">Policy comparison</span><span class="nav-short" aria-hidden="true">Compare</span></a><a aria-label="Run history" href="#saved"><svg aria-hidden="true" focusable="false"
+  class="lucide lucide-history"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+  <path d="M12 7v5l4 2" />
+</svg>
+ <span class="nav-text">Run history</span><span class="nav-short" aria-hidden="true">History</span></a><a aria-label="Validation evidence" href="#evidence"><svg aria-hidden="true" focusable="false"
+  class="lucide lucide-shield-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" />
+</svg>
+ <span class="nav-text">Validation</span><span class="nav-short" aria-hidden="true">Evidence</span></a></nav>
+<div class="sidebar-bottom"><strong><span class="signal"></span> Local sandbox</strong><p>Isolated provider.<br>No real transactions.</p></div>
+</aside>
+<div class="shell"><header class="topbar"><div class="crumb-trail"><span>Experiments</span><span class="crumb">/</span><strong>Procurement agent</strong></div><span id="connection" class="connection" role="status">Connecting to gateway...</span></header>
+<main id="workspace">
+<section class="intro"><div><h1>Incident workbench</h1><p>Verify what your agents actually changed.</p></div><a class="text-link" href="#evidence">Validation evidence <span aria-hidden="true">↗</span></a></section>
+<div class="workbench"><section class="visual panel" aria-labelledby="trace-title">
+<div class="trace-head"><div><h2 id="trace-title">Effect topology</h2><p>Drag to rotate · select an operation to inspect its evidence</p></div><button id="view-reset" type="button">Reset view</button></div>
+<div class="tabs" role="group" aria-label="Cancellation policy"><button data-policy="stop_only" class="tab" aria-pressed="false">Stop only</button><button data-policy="cancel_only" class="tab" aria-pressed="false">Stop + cancel</button><button data-policy="verified" class="tab active" aria-pressed="true">Aftercall verified</button></div>
+<div id="trace-view" class="trace-view"><div id="trace-scene" class="trace-scene" role="img" aria-label="Three-dimensional timeline of provider operations. The receipt and operation selector provide the same evidence."></div><div id="trace-fallback" class="trace-fallback" hidden>3D rendering unavailable. Operation details remain available below.</div><div class="trace-axis"><span>ELAPSED TIME →</span><span id="trace-stop">No stop signal recorded</span></div></div>
+<div class="replay"><div class="replay-top"><label for="trace-replay">Recorded event replay</label><output id="trace-replay-time" for="trace-replay">No run</output></div><div class="replay-controls"><button id="trace-prev" type="button" aria-label="Previous recorded event" disabled>←</button><input id="trace-replay" type="range" min="0" max="0" step="1" value="0" disabled aria-label="Recorded event replay"><button id="trace-next" type="button" aria-label="Next recorded event" disabled>→</button><button id="trace-latest" type="button" disabled>Latest</button></div><p id="trace-replay-caption">Replay recorded provider timestamps; the receipt below shows the latest verified state.</p></div><div class="trace-controls"><div class="trace-key"><span><i class="trace-dot dispatch-dot"></i>Dispatch</span><span><i class="trace-dot late-dot"></i>Late commit</span><span><i class="trace-dot known-dot"></i>Verified state</span><span><i class="trace-dot unknown-dot"></i>Unknown</span></div><div class="trace-inspector"><label for="trace-operation">Inspect operation</label><select id="trace-operation" disabled><option value="">No current receipt</option></select><p id="trace-detail">Run the experiment to inspect actual operation timestamps.</p></div></div>
+</section><section class="experiment"><div class="section-head"><div><h2>Experiment setup</h2><p>One workflow. Three cancellation policies.</p></div></div>
+<div class="controls"><div><label for="profile">Provider behavior</label><select id="profile"><option value="race">Late payment commitment</option><option value="cooperative">Cooperative cancellation</option><option value="unavailable">Payment observer unavailable</option><option value="disconnect">Lost payment response</option></select></div><div><label for="mode">Agent mode</label><select id="mode"><option value="scripted">Scripted experiment</option><option value="live" disabled>Live model</option></select></div><div><label for="auto">Stop trigger</label><select id="auto"><option value="4">After 4 admitted tools</option><option value="3">After payment admitted</option><option value="0">Manual</option></select></div><div class="run-buttons"><button id="start" class="primary"><span class="play" aria-hidden="true">▶</span> Run comparison</button><button id="stop" class="danger" disabled>Stop agents</button></div></div>
+<div id="notice" role="status" aria-live="polite">Ready. Choose a scenario to begin, or load a saved receipt.</div></section></div>
+<section id="receipt"><div class="section-title"><h2>Incident investigation</h2><span id="run-status" class="run-status">No experiment selected</span></div>
+<div id="metrics" class="metrics" aria-label="Incident metrics"></div><div id="incident-finding" class="incident-finding" hidden></div>
+<section id="model-meta" class="modelmeta" hidden></section>
+<div class="layout"><section class="panel receipt"><div class="panelhead"><div><h3>Cancellation receipt</h3><p id="receipt-meta">Start an experiment to inspect its receipt.</p></div><button id="export" disabled>Export JSON</button></div><div class="tablewrap" tabindex="0" role="region" aria-label="Operation evidence table"><table><thead><tr><th>Operation</th><th>Gateway</th><th>Cancel ACK</th><th>Observed state</th><th>Recovery</th></tr></thead><tbody id="actions"><tr><td colspan="5" class="empty">No run yet.</td></tr></tbody></table></div><div class="legend"><span><i class="dot green"></i> Known state</span><span><i class="dot amber"></i> Unresolved</span><span><i class="dot red"></i> Late commit</span></div><div class="receipt-footer"><button id="recheck" disabled>Recheck unknown effects</button><small>Read-only provider observation</small></div></section>
+<section class="panel timeline"><div class="panelhead"><div><h3>Event stream</h3><p>Newest event first</p></div></div><div class="event-toolbar"><label for="event-filter">Show events</label><select id="event-filter"><option value="all">All events</option><option value="reconcile">Cancellation &amp; recovery</option><option value="provider">Provider observations</option></select></div><ol id="events"><li class="empty">Events appear as the experiment runs.</li></ol></section></div></section>
+<section id="compare" class="panel"><div class="panelhead"><div><h2>Policy comparison</h2><p>Compare unresolved effects and confirmed outcomes across policies.</p></div></div><div id="comparison" class="comparegrid"></div></section>
+<section id="saved" class="panel"><div class="panelhead"><div><h2>Run history</h2><p>Reopen persisted receipts, including unfinished investigations.</p></div></div><div class="historybar"><div><label for="history">Recent runs</label><select id="history"><option value="">Select a saved receipt</option></select></div><button id="open-history" disabled>Open receipt</button></div></section>
+<section id="evidence" class="panel"><div class="panelhead"><div><h2>Validation evidence</h2><p>Recorded experiments, separate from the current workspace. Local measurements only.</p></div></div><div id="validation" class="validation"><article><small>Scripted comparison</small><b>48 runs</b><p>40 to 2 unresolved outcomes with independent verification.</p></article><article><small>Native Ollama calls</small><b>15 runs</b><p>20 to 0 unresolved outcomes in the race profile.</p></article><article><small>Live resilience trials</small><b>9 / 9</b><p>Scenario invariants passed across three fault profiles.</p></article></div></section>
+<footer><strong>Aftercall</strong><span>Local research sandbox. Not a universal rollback or production authorization system.</span></footer>
+</main></div>
+<dialog id="approval" aria-labelledby="approval-title" aria-describedby="approval-copy"><form method="dialog"><div class="dialog-top"><p class="eyebrow">HUMAN AUTHORIZATION</p><button value="cancel" aria-label="Close approval" class="close">×</button></div><h2 id="approval-title">Approve compensation?</h2><p id="approval-copy">The gateway will use the observed provider version to guard the recovery request and independently verify the outcome.</p><dl id="approval-details"></dl><p class="approval-warning">This is a synthetic operation. Approval does not guarantee compensation succeeded.</p><div class="dialog-actions"><button value="cancel" autofocus>Cancel</button><button class="primary" value="approve">Approve compensation</button></div></form></dialog>
+<script src="/motion.js"></script><script src="/app.js"></script><script type="module" src="/trace3d.js"></script></body></html>
