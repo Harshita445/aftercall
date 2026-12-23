@@ -68,7 +68,7 @@ def main():
                 item["remote_span_counts"]=metadata.get("spansCountMap")
                 if row["policy"]=="verified":
                     counts=item["remote_span_counts"] or {}
-                    item["verified"] = bool(item["verified"] and counts.get("recall.observe",0)>0 and counts.get("recall.stop",0)>0)
+                    item["verified"] = bool(item["verified"] and counts.get("aftercall.observe",0)>0 and counts.get("aftercall.stop",0)>0)
             except APIError as exc:
                 item={"conversation_id":run,"trace_id":trace,"verified":False,"error_status":exc.status}
                 if exc.status in (401,403):

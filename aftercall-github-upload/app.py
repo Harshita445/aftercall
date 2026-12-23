@@ -74,7 +74,7 @@ def make_handler(engine):
                     return {"ok": True, "gateway": "ready", "provider": "ready", "sandbox": True}
                 if self.path == "/api/config":
                     return {"policies": POLICIES, "profiles": PROFILES, "live_model": telemetry.live_configured(),
-                            "model_name":os.getenv("RECALL_MODEL"),"model_provider":os.getenv("RECALL_MODEL_PROVIDER"),
+                            "model_name":os.getenv("AFTERCALL_MODEL"),"model_provider":os.getenv("AFTERCALL_MODEL_PROVIDER"),
                             "sentry_configured": bool(telemetry.sdk), "sandbox": True}
                 if self.path.startswith("/api/runs/"):
                     return engine.receipt(self.path.split("/")[-1])
@@ -109,7 +109,7 @@ def main():
     p.add_argument("--provider", default="http://127.0.0.1:8766")
     p.add_argument("--scale", type=float, default=1)
     a = p.parse_args()
-    telemetry.init("recall-gateway")
+    telemetry.init("aftercall-gateway")
     engine = Engine(a.db, a.provider, a.scale)
     server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(engine))
     print(f"Aftercall listening at http://127.0.0.1:{a.port}", flush=True)

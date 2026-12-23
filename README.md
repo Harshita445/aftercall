@@ -91,7 +91,7 @@ python launch.py --local-ollama --sentry --open
 
 Configure your project DSN privately when prompted. Never commit credentials. Choose **Live model** to generate actual model and tool spans; scripted mode does not manufacture model/token spans. Inspect model requests, real token usage, tool execution, propagated HTTP traces, external commitment, cancellation, observer readback and compensation.
 
-Historical telemetry retains the `recall.*` namespace for trace compatibility. The native Ollama tool call selects a constrained procurement ordering; the gateway validates the resulting plan and executes the scheduled operations. It is not an unrestricted autonomous agent.
+Telemetry collected before 24 December 2026 uses an earlier identifier namespace. The native Ollama tool call selects a constrained procurement ordering; the gateway validates the resulting plan and executes the scheduled operations. It is not an unrestricted autonomous agent.
 
 ## Reproduce the experiments
 

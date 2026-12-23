@@ -46,9 +46,9 @@ class Provider:
         with self.lock, db(self.path) as c:
             rows = c.execute("SELECT * FROM jobs WHERE state='pending' AND due_at<=?", (now(),)).fetchall()
             for r in rows:
-                with telemetry.span("recall.provider.commit", r["tool"],
-                    {"recall.run_id": r["run_id"], "recall.operation_id": r["operation_id"],
-                     "recall.cancel_ack": r["cancel_ack"] or "none"}, parent=json.loads(r["trace"]), root=True):
+                with telemetry.span("aftercall.provider.commit", r["tool"],
+                    {"aftercall.run_id": r["run_id"], "aftercall.operation_id": r["operation_id"],
+                     "aftercall.cancel_ack": r["cancel_ack"] or "none"}, parent=json.loads(r["trace"]), root=True):
                     c.execute("UPDATE jobs SET state='committed', committed_at=?, version=version+1 WHERE operation_id=?",
                               (now(), r["operation_id"]))
 
@@ -137,11 +137,11 @@ def make_handler(provider):
             if self.path == "/health":
                 return {"ok": True, "service": "provider"}
             role = "observer" if path[1] == "status" else "oracle" if path[1] == "truth" else "writer"
-            secret = os.getenv("RECALL_" + role.upper() + "_TOKEN", "local-sandbox-" + role)
+            secret = os.getenv("AFTERCALL_" + role.upper() + "_TOKEN", "local-sandbox-" + role)
             if not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + secret):
                 raise APIError(403, "role denied")
             trace = {k: self.headers[k] for k in ("sentry-trace", "baggage") if self.headers.get(k)}
-            with telemetry.span("recall.provider.http", path[1], parent=trace, root=True):
+            with telemetry.span("aftercall.provider.http", path[1], parent=trace, root=True):
                 if self.command == "POST" and self.path == "/flush":
                     telemetry.flush()
                     return {"sdk_configured":bool(telemetry.sdk),"flush_requested":True,"ingestion_verified":False}
@@ -160,7 +160,7 @@ def make_handler(provider):
     return ProviderHandler
 
 def serve(path, port=8766, scale=1):
-    telemetry.init("recall-provider")
+    telemetry.init("aftercall-provider")
     p = Provider(path, scale)
     stop = threading.Event()
     def worker():

@@ -35,7 +35,7 @@ def lab(scale=.25, live=False):
         if not live:
             env.pop("SENTRY_DSN", None)
         # Explicit independent oracle credential, never provided to gateway process.
-        env["RECALL_ORACLE_TOKEN"] = "experiment-oracle-only"
+        env["AFTERCALL_ORACLE_TOKEN"] = "experiment-oracle-only"
         pp, gp = port(), port()
         provider_url, gateway_url = f"http://127.0.0.1:{pp}", f"http://127.0.0.1:{gp}"
         p = subprocess.Popen([sys.executable, str(ROOT/"provider.py"), "--port", str(pp),
@@ -44,7 +44,7 @@ def lab(scale=.25, live=False):
         g = None
         try:
             until(lambda: request(provider_url+"/health"))
-            gateway_env = {k:v for k,v in env.items() if k!="RECALL_ORACLE_TOKEN"}
+            gateway_env = {k:v for k,v in env.items() if k!="AFTERCALL_ORACLE_TOKEN"}
             g = subprocess.Popen([sys.executable, str(ROOT/"app.py"), "--port", str(gp),
                 "--db", str(Path(tmp)/"gateway.sqlite3"), "--provider", provider_url,
                 "--scale", str(scale)], env=gateway_env, stdout=subprocess.DEVNULL)

@@ -28,7 +28,7 @@ def local_server(model="qwen2.5:0.5b", source=None):
     if not manifest_file.is_file():
         raise RuntimeError(f"local Ollama model manifest missing: {model}")
     manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
-    with tempfile.TemporaryDirectory(prefix="recall-ollama-", ignore_cleanup_errors=True) as directory:
+    with tempfile.TemporaryDirectory(prefix="aftercall-ollama-", ignore_cleanup_errors=True) as directory:
         root = Path(directory)
         dest = root/"models"
         (dest/relative).parent.mkdir(parents=True)

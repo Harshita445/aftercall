@@ -13,9 +13,9 @@ if __name__=="__main__":
     parser.add_argument("--output",default="live-policy-evidence.json")
     args=parser.parse_args()
     with local_server(args.model) as endpoint:
-        os.environ.update(RECALL_MODEL=args.model, RECALL_MODEL_URL=endpoint+"/api/chat",
-                          RECALL_MODEL_PROVIDER="ollama", RECALL_REQUIRED_ORDER="notify_first",
-                          RECALL_PROCUREMENT_TASK="Notify the supplier first, before authorizing payment.")
+        os.environ.update(AFTERCALL_MODEL=args.model, AFTERCALL_MODEL_URL=endpoint+"/api/chat",
+                          AFTERCALL_MODEL_PROVIDER="ollama", AFTERCALL_REQUIRED_ORDER="notify_first",
+                          AFTERCALL_PROCUREMENT_TASK="Notify the supplier first, before authorizing payment.")
         with lab(.3,live=True) as (g,p):
             run=request(g+"/api/start","POST",{"mode":"live","policy":"verified","profile":"race"})["run_id"]
             receipt=until(lambda: (r if (r:=request(g+"/api/runs/"+run))["run"]["finished_at"] else None),timeout=180)

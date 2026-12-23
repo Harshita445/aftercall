@@ -14,12 +14,12 @@ parser.add_argument("--model",default="qwen2.5:0.5b")
 parser.add_argument("--profile",default="race")
 parser.add_argument("--screenshot",type=Path)
 args=parser.parse_args()
-chrome = Path(os.getenv("RECALL_CHROME", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"))
+chrome = Path(os.getenv("AFTERCALL_CHROME", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"))
 if not chrome.exists():
-    raise SystemExit("Set RECALL_CHROME to the Chromium executable")
+    raise SystemExit("Set AFTERCALL_CHROME to the Chromium executable")
 with (local_server(args.model) if args.live else nullcontext(None)) as endpoint:
     if endpoint:
-        os.environ.update(RECALL_MODEL=args.model,RECALL_MODEL_PROVIDER="ollama",RECALL_MODEL_URL=endpoint+"/api/chat")
+        os.environ.update(AFTERCALL_MODEL=args.model,AFTERCALL_MODEL_PROVIDER="ollama",AFTERCALL_MODEL_URL=endpoint+"/api/chat")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp, lab(1,live=args.live) as (gateway, _):
         p=port()
         process=subprocess.Popen([str(chrome),"--headless=new","--use-angle=swiftshader","--enable-unsafe-swiftshader","--no-first-run",

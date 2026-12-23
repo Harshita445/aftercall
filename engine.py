@@ -53,7 +53,7 @@ class Engine:
             # Fail closed after crash: never resume arbitrary agent dispatch.
             for r in c.execute("SELECT id FROM runs WHERE state IN ('planning','running')").fetchall():
                 self._stop(c, r["id"], "gateway restart")
-        self.worker = threading.Thread(target=self._worker, daemon=True, name="recall-reconciler")
+        self.worker = threading.Thread(target=self._worker, daemon=True, name="aftercall-reconciler")
         self.worker.start()
 
     def close(self):
@@ -84,7 +84,7 @@ class Engine:
         return r
 
     def _call(self, path, role="writer", payload=None):
-        token = os.getenv("RECALL_" + role.upper() + "_TOKEN", "local-sandbox-" + role)
+        token = os.getenv("AFTERCALL_" + role.upper() + "_TOKEN", "local-sandbox-" + role)
         return request(self.url + path, "POST" if payload is not None else "GET", payload,
                        {"Authorization": "Bearer " + token, **telemetry.headers()}, timeout=12 if path=="/flush" else 1)
 
@@ -112,16 +112,16 @@ class Engine:
         with self.lock:
             if self.shutdown.is_set():
                 return run
-            thread = threading.Thread(target=self._agent, args=(run, mode), daemon=True, name="recall-agent-"+run[:8])
+            thread = threading.Thread(target=self._agent, args=(run, mode), daemon=True, name="aftercall-agent-"+run[:8])
             self.agents.add(thread)
             thread.start()
         return run
 
     def _agent(self, run, mode):
         try:
-            op = "gen_ai.invoke_agent" if mode == "live" else "recall.scripted_run"
-            with telemetry.span(op, "invoke_agent Recall sandbox", telemetry.ai_attrs(run, "invoke_agent",
-                **{"gen_ai.agent.name": "Recall procurement agent", "recall.mode": mode}), root=True):
+            op = "gen_ai.invoke_agent" if mode == "live" else "aftercall.scripted_run"
+            with telemetry.span(op, "invoke_agent Aftercall sandbox", telemetry.ai_attrs(run, "invoke_agent",
+                **{"gen_ai.agent.name": "Aftercall procurement agent", "aftercall.mode": mode}), root=True):
                 with self.lock, db(self.path) as c:
                     c.execute("UPDATE runs SET trace=? WHERE id=?", (json.dumps(telemetry.headers()), run))
                 plan, usage, model, call_ids = telemetry.plan(run) if mode == "live" else (list(TOOLS), {}, None, {})
@@ -174,9 +174,9 @@ class Engine:
                 c.execute("UPDATE actions SET dispatch='intent',sent_at=? WHERE operation_id=?", (now(), op))
                 self._event(c, run, "gateway.admitted", tool, op)
                 profile = r["profile"]
-            attrs = telemetry.ai_attrs(run, "execute_tool", **{"gen_ai.tool.name": tool, "recall.operation_id": op,
-                       "gen_ai.tool.call.id": call_id, "gen_ai.tool.call.arguments": "{}", "recall.mode": mode})
-            with telemetry.span("gen_ai.execute_tool" if mode == "live" else "recall.tool", "execute_tool "+tool, attrs) as s:
+            attrs = telemetry.ai_attrs(run, "execute_tool", **{"gen_ai.tool.name": tool, "aftercall.operation_id": op,
+                       "gen_ai.tool.call.id": call_id, "gen_ai.tool.call.arguments": "{}", "aftercall.mode": mode})
+            with telemetry.span("gen_ai.execute_tool" if mode == "live" else "aftercall.tool", "execute_tool "+tool, attrs) as s:
                 try:
                     result = self._call("/dispatch", payload={"run_id": run, "operation_id": op,
                                                                     "tool": tool, "profile": profile})
@@ -208,8 +208,8 @@ class Engine:
     def stop(self, run):
         with db(self.path) as c:
             trace = json.loads(self._run(c, run)["trace"])
-        with telemetry.span("recall.stop", "close dispatch barrier",
-                            {"recall.run_id":run, "gen_ai.conversation.id":run}, parent=trace, root=True):
+        with telemetry.span("aftercall.stop", "close dispatch barrier",
+                            {"aftercall.run_id":run, "gen_ai.conversation.id":run}, parent=trace, root=True):
             with self.lock, db(self.path) as c:
                 self._stop(c, run, "operator requested stop")
         return self.receipt(run)
@@ -250,8 +250,8 @@ class Engine:
                         WHERE a.recovery IN ('approved','accepted','uncertain')""")]
                 for a in active:
                     if not a["next_check_at"] or now()>=a["next_check_at"]:
-                        with telemetry.span("recall.recovery_reconcile","verify compensation",
-                              {"recall.run_id":a["run_id"],"recall.operation_id":a["operation_id"]},
+                        with telemetry.span("aftercall.recovery_reconcile","verify compensation",
+                              {"aftercall.run_id":a["run_id"],"aftercall.operation_id":a["operation_id"]},
                               parent=json.loads(a["trace"]),root=True):
                             self._observe(a["run_id"],a)
                     with self.lock, db(self.path) as c:
@@ -267,8 +267,8 @@ class Engine:
         with db(self.path) as c:
             actions = [dict(a) for a in c.execute(
                 "SELECT * FROM actions WHERE run_id=? AND dispatch IN ('intent','accepted','uncertain')", (run,))]
-        with telemetry.span("recall.reconcile", "post-stop reconciliation",
-                            {"recall.run_id": run, "recall.policy": r["policy"],
+        with telemetry.span("aftercall.reconcile", "post-stop reconciliation",
+                            {"aftercall.run_id": run, "aftercall.policy": r["policy"],
                              "gen_ai.conversation.id": run}, parent=json.loads(r["trace"]), root=True):
             # Containment must precede inspection. Interleaving status reads with
             # cancellation delayed subsequent cancellation in the first ablation.
@@ -300,7 +300,7 @@ class Engine:
 
     def _cancel(self, run, a):
         op = a["operation_id"]
-        with telemetry.span("recall.cancel", a["tool"], {"recall.run_id": run, "recall.operation_id": op}):
+        with telemetry.span("aftercall.cancel", a["tool"], {"aftercall.run_id": run, "aftercall.operation_id": op}):
             try:
                 ack = self._call("/cancel", payload={"run_id": run, "operation_id": op})["ack"]
                 if ack not in ("accepted","too_late","unsupported"):
@@ -315,7 +315,7 @@ class Engine:
 
     def _observe(self, run, a):
         op = a["operation_id"]
-        with telemetry.span("recall.observe", a["tool"], {"recall.run_id": run, "recall.operation_id": op}) as s:
+        with telemetry.span("aftercall.observe", a["tool"], {"aftercall.run_id": run, "aftercall.operation_id": op}) as s:
             try:
                 evidence = self._call(f"/status/{run}/{op}", role="observer")
                 if (evidence["operation_id"] != op or evidence["run_id"] != run or
@@ -337,13 +337,13 @@ class Engine:
                 if evidence["accepted_at"] is None or (obs in ("committed","compensated") and evidence["committed_at"] is None) or (obs=="cancelled" and evidence["cancelled_at"] is None) or (obs=="compensated" and evidence["compensated_at"] is None):
                     raise APIError(409,"missing terminal evidence timestamp")
                 if s:
-                    s.set_data("recall.observed_state", obs)
-                    s.set_data("recall.provider_version", evidence["version"])
+                    s.set_data("aftercall.observed_state", obs)
+                    s.set_data("aftercall.provider_version", evidence["version"])
                     with db(self.path) as c:
                         stop_time = self._run(c, run)["stopped_at"]
                     if stop_time and evidence.get("committed_at"):
-                        s.set_data("recall.committed_after_stop", evidence["committed_at"] > stop_time)
-                        s.set_data("recall.commit_minus_stop_ms", (evidence["committed_at"]-stop_time)*1000)
+                        s.set_data("aftercall.committed_after_stop", evidence["committed_at"] > stop_time)
+                        s.set_data("aftercall.commit_minus_stop_ms", (evidence["committed_at"]-stop_time)*1000)
             except (APIError, KeyError, TypeError, ValueError) as exc:
                 evidence, obs, error = None, "unknown", str(exc)
             with self.lock, db(self.path) as c:
@@ -396,7 +396,7 @@ class Engine:
                              recovery_deadline=?,next_check_at=NULL WHERE operation_id=?""",
                              (approval,version,expiry,now()+6*self.scale,op))
                 self._event(c, run, "operator.approved", f"Provider version {version}", op)
-            with telemetry.span("recall.compensate", a["tool"], {"recall.run_id": run, "recall.operation_id": op},
+            with telemetry.span("aftercall.compensate", a["tool"], {"aftercall.run_id": run, "aftercall.operation_id": op},
                                 parent=json.loads(r["trace"]), root=True):
                 try:
                     self._call("/compensate", payload={"run_id": run, "operation_id": op, "version": version,

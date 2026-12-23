@@ -15,7 +15,7 @@ def main():
     args=parser.parse_args()
     with (local_server(args.model) if args.live else nullcontext(None)) as endpoint:
       if endpoint:
-        os.environ.update(RECALL_MODEL=args.model,RECALL_MODEL_PROVIDER="ollama",RECALL_MODEL_URL=endpoint+"/api/chat")
+        os.environ.update(AFTERCALL_MODEL=args.model,AFTERCALL_MODEL_PROVIDER="ollama",AFTERCALL_MODEL_URL=endpoint+"/api/chat")
       with lab(.4,live=args.live) as (g,p):
         r,t=run_trial(g,p,"verified","race",4,"live" if args.live else "scripted")
         a=next(a for a in r["actions"] if a["tool"]=="authorize_payment")

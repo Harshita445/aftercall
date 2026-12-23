@@ -57,7 +57,7 @@ def envelope_receiver(events):
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        yield f"http://recall-local-test@127.0.0.1:{server.server_port}/1"
+        yield f"http://aftercall-local-test@127.0.0.1:{server.server_port}/1"
     finally:
         server.shutdown()
         server.server_close()
@@ -95,8 +95,8 @@ def inspect_transport(events, receipt):
                               "parent_span_id": span.get("parent_span_id"), "data": span.get("data") or {},
                               "service":event.get("server_name"),"start":span.get("start_timestamp"),"end":span.get("timestamp")})
     ops = {span["op"] for span in spans}
-    expected = {"gen_ai.invoke_agent", "gen_ai.chat", "gen_ai.execute_tool", "recall.stop", "recall.cancel",
-                "recall.observe", "recall.provider.http", "recall.provider.commit", "recall.compensate"}
+    expected = {"gen_ai.invoke_agent", "gen_ai.chat", "gen_ai.execute_tool", "aftercall.stop", "aftercall.cancel",
+                "aftercall.observe", "aftercall.provider.http", "aftercall.provider.commit", "aftercall.compensate"}
     missing = expected - ops
     if missing:
         raise AssertionError(f"Expected same-trace operations missing: {sorted(missing)}; saw {sorted(ops)}")
@@ -107,10 +107,10 @@ def inspect_transport(events, receipt):
     for source, target in (("prompt_tokens", "input_tokens"), ("completion_tokens", "output_tokens"), ("total_tokens", "total_tokens")):
         assert chat.get("gen_ai.usage." + target) == usage[source], f"Token mismatch: {source}"
     assert chat.get("gen_ai.conversation.id") == run["id"], "Conversation ID missing"
-    assert {"recall-gateway", "recall-provider"} <= {s["service"] for s in spans}
+    assert {"aftercall-gateway", "aftercall-provider"} <= {s["service"] for s in spans}
     ids = {s["span_id"] for s in spans}
     linked = [s for s in spans if s["parent_span_id"] in ids]
-    assert any(s["service"] == "recall-provider" for s in linked), "Provider trace not linked"
+    assert any(s["service"] == "aftercall-provider" for s in linked), "Provider trace not linked"
     # Only retain fields needed for debugging; full SDK envelopes may contain metadata.
     def as_epoch(value):
         if isinstance(value,(float,int)):
@@ -124,7 +124,7 @@ def inspect_transport(events, receipt):
         summary.append({"op":s["op"],"span_id":s["span_id"],"parent_span_id":s["parent_span_id"],
                         "service":s["service"],"start_epoch":start,"end_epoch":end,
                         "duration_ms":round((end-start)*1000,3) if start is not None and end is not None else None,
-                        "operation_id":s["data"].get("recall.operation_id")})
+                        "operation_id":s["data"].get("aftercall.operation_id")})
     summary.sort(key=lambda s:s["start_epoch"] or 0)
     return {"trace_id":trace_id,"run_id":run["id"],"verified_local_transport":True,
             "remote_ingestion_verified":False,"expected_operations":sorted(expected),
@@ -138,16 +138,16 @@ def main():
     p.add_argument("--output", default="sdk-local-transport-evidence.json")
 
     args = p.parse_args()
-    os.environ["RECALL_REQUIRED_ORDER"]="payment_first"
-    os.environ["RECALL_PROCUREMENT_TASK"]="The supplier must receive notification after the payment is authorized."
+    os.environ["AFTERCALL_REQUIRED_ORDER"]="payment_first"
+    os.environ["AFTERCALL_PROCUREMENT_TASK"]="The supplier must receive notification after the payment is authorized."
     output=Path(args.output)
     if output.exists():
         raise SystemExit("Output already exists. Choose a new file to preserve evidence.")
     events=[]
     with envelope_receiver(events) as dsn, local_server(args.model) as endpoint:
         # The fake DSN points solely to an actual loopback HTTP receiver.
-        os.environ.update(SENTRY_DSN=dsn, RECALL_MODEL=args.model, RECALL_MODEL_PROVIDER="ollama",
-                          RECALL_MODEL_URL=endpoint+"/api/chat")
+        os.environ.update(SENTRY_DSN=dsn, AFTERCALL_MODEL=args.model, AFTERCALL_MODEL_PROVIDER="ollama",
+                          AFTERCALL_MODEL_URL=endpoint+"/api/chat")
         with lab(.4, live=True) as (g, provider):
             r, t = run_trial(g, provider, "verified", "race", 4, "live")
             payment = next(a for a in r["actions"] if a["tool"] == "authorize_payment")

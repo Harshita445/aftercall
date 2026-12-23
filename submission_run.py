@@ -35,8 +35,8 @@ def main():
     p.add_argument("--output-dir",type=Path,default=Path("artifacts/private/submission"))
     p.add_argument("--repeat",type=int,default=2)
     args=p.parse_args()
-    os.environ["RECALL_REQUIRED_ORDER"]="payment_first"
-    os.environ["RECALL_PROCUREMENT_TASK"]="The supplier must receive notification after the payment is authorized."
+    os.environ["AFTERCALL_REQUIRED_ORDER"]="payment_first"
+    os.environ["AFTERCALL_PROCUREMENT_TASK"]="The supplier must receive notification after the payment is authorized."
     if not 1<=args.repeat<=5:
         p.error("--repeat must be between 1 and 5")
     import sentry_sdk
@@ -55,8 +55,8 @@ def main():
 
     checkpoint()
     with local_server(args.model) as endpoint:
-        os.environ.update(RECALL_MODEL=args.model,RECALL_MODEL_PROVIDER="ollama",
-                          RECALL_MODEL_URL=endpoint+"/api/chat")
+        os.environ.update(AFTERCALL_MODEL=args.model,AFTERCALL_MODEL_PROVIDER="ollama",
+                          AFTERCALL_MODEL_URL=endpoint+"/api/chat")
         with lab(.4,live=True) as (g,provider):
             config=request(g+"/api/config")
             if not config.get("sentry_configured"):

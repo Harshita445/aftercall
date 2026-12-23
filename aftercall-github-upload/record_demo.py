@@ -22,21 +22,21 @@ def main():
     p.add_argument("--model",default="qwen2.5:0.5b")
     p.add_argument("--output",type=Path,default=ROOT/"artifacts"/"Aftercall-demo.mp4")
     args=p.parse_args()
-    os.environ["RECALL_REQUIRED_ORDER"]="payment_first"
-    os.environ["RECALL_PROCUREMENT_TASK"]="The supplier must receive notification after the payment is authorized."
+    os.environ["AFTERCALL_REQUIRED_ORDER"]="payment_first"
+    os.environ["AFTERCALL_PROCUREMENT_TASK"]="The supplier must receive notification after the payment is authorized."
     output=args.output.resolve()
     output.parent.mkdir(parents=True,exist_ok=True)
     if output.exists():
         raise SystemExit("Output already exists; choose another filename")
     from imageio_ffmpeg import get_ffmpeg_exe
-    chrome=Path(os.getenv("RECALL_CHROME",r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"))
+    chrome=Path(os.getenv("AFTERCALL_CHROME",r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"))
     if not chrome.exists():
-        raise SystemExit("Set RECALL_CHROME to Chromium executable")
+        raise SystemExit("Set AFTERCALL_CHROME to Chromium executable")
     # Local recording: prevents accidentally transmitting synthetic demo data.
     os.environ.pop("SENTRY_DSN",None)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, local_server(args.model) as endpoint:
         root=Path(d)
-        os.environ.update(RECALL_MODEL=args.model,RECALL_MODEL_PROVIDER="ollama",RECALL_MODEL_URL=endpoint+"/api/chat")
+        os.environ.update(AFTERCALL_MODEL=args.model,AFTERCALL_MODEL_PROVIDER="ollama",AFTERCALL_MODEL_URL=endpoint+"/api/chat")
         with lab(1,live=True) as (g,_):
             debug_port=port()
             proc=subprocess.Popen([str(chrome),"--headless=new","--use-angle=swiftshader","--enable-unsafe-swiftshader","--no-first-run",

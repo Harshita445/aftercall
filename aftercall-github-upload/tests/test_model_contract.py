@@ -13,7 +13,7 @@ def response(names,args="{}"):
 class ModelContract(unittest.TestCase):
     def test_supported_order(self):
         names=["reserve_inventory","create_order","notify_supplier","authorize_payment","request_shipment"]
-        with patch.dict(os.environ,{"RECALL_MODEL":"fixture","RECALL_MODEL_URL":"http://fixture.invalid"}), patch("telemetry.request",return_value=response(names)):
+        with patch.dict(os.environ,{"AFTERCALL_MODEL":"fixture","AFTERCALL_MODEL_URL":"http://fixture.invalid"}), patch("telemetry.request",return_value=response(names)):
             plan,usage,model,ids=telemetry.plan("unit-test")
         self.assertEqual(plan,names)
         self.assertEqual(model,"test-fixture-only")
@@ -25,7 +25,7 @@ class ModelContract(unittest.TestCase):
                response(list(reversed(TOOLS))),response(list(TOOLS),'{"amount":500}')]
         # Replace the otherwise valid fixture with a duplicate.
         cases[1]=response(["reserve_inventory"]*5)
-        with patch.dict(os.environ,{"RECALL_MODEL":"fixture","RECALL_MODEL_URL":"http://fixture.invalid"}):
+        with patch.dict(os.environ,{"AFTERCALL_MODEL":"fixture","AFTERCALL_MODEL_URL":"http://fixture.invalid"}):
             for fixture in cases:
                 with patch("telemetry.request",return_value=fixture), self.assertRaises(ValueError):
                     telemetry.plan("unit-test")
@@ -33,14 +33,14 @@ class ModelContract(unittest.TestCase):
     def test_ollama_native_plan_and_policy(self):
         fixture={"model":"fixture","message":{"tool_calls":[{"function":{"name":"schedule_procurement",
                  "arguments":{"order":"notify_first"}}}]},"prompt_eval_count":12,"eval_count":6}
-        env={"RECALL_MODEL":"fixture","RECALL_MODEL_URL":"http://fixture.invalid","RECALL_MODEL_PROVIDER":"ollama",
-             "RECALL_REQUIRED_ORDER":"notify_first"}
+        env={"AFTERCALL_MODEL":"fixture","AFTERCALL_MODEL_URL":"http://fixture.invalid","AFTERCALL_MODEL_PROVIDER":"ollama",
+             "AFTERCALL_REQUIRED_ORDER":"notify_first"}
         with patch.dict(os.environ,env),patch("telemetry.request",return_value=fixture):
             plan,usage,_,ids=telemetry.plan("test")
             self.assertEqual(plan[2],"notify_supplier")
             self.assertEqual(usage["total_tokens"],18)
             self.assertEqual(ids,{})
-        with patch.dict(os.environ,{**env,"RECALL_REQUIRED_ORDER":"payment_first"}),patch("telemetry.request",return_value=fixture):
+        with patch.dict(os.environ,{**env,"AFTERCALL_REQUIRED_ORDER":"payment_first"}),patch("telemetry.request",return_value=fixture):
             with self.assertRaises(telemetry.ModelPlanRejected) as cm:
                 telemetry.plan("test")
             self.assertEqual(cm.exception.usage["selected_order"],"notify_first")

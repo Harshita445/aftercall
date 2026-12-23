@@ -44,7 +44,7 @@ if __name__=="__main__":
     records=[]
     with (local_server(args.model) if args.live else nullcontext(None)) as endpoint:
         if endpoint:
-            os.environ.update(RECALL_MODEL=args.model,RECALL_MODEL_PROVIDER="ollama",RECALL_MODEL_URL=endpoint+"/api/chat")
+            os.environ.update(AFTERCALL_MODEL=args.model,AFTERCALL_MODEL_PROVIDER="ollama",AFTERCALL_MODEL_URL=endpoint+"/api/chat")
         with lab(.3,live=args.live) as (g,p):
             for _ in range(args.repeat):
                 for profile in ("observer_recovers","cancel_response_lost","compensation_response_lost"):

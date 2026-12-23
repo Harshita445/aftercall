@@ -38,10 +38,10 @@ def main():
     data=ROOT/"artifacts"/"private"
     data.mkdir(parents=True,exist_ok=True)
     for role in ("WRITER","OBSERVER","ORACLE"):
-        env["RECALL_"+role+"_TOKEN"]=secrets.token_urlsafe(32)
+        env["AFTERCALL_"+role+"_TOKEN"]=secrets.token_urlsafe(32)
     with (local_server(args.model) if args.local_ollama else nullcontext(None)) as endpoint:
         if endpoint:
-            env.update(RECALL_MODEL=args.model,RECALL_MODEL_PROVIDER="ollama",RECALL_MODEL_URL=endpoint+"/api/chat")
+            env.update(AFTERCALL_MODEL=args.model,AFTERCALL_MODEL_PROVIDER="ollama",AFTERCALL_MODEL_URL=endpoint+"/api/chat")
         provider_url=f"http://127.0.0.1:{args.provider_port}"
         gateway_url=f"http://127.0.0.1:{args.port}"
         provider=gateway=None
@@ -51,7 +51,7 @@ def main():
             until(lambda: request(provider_url+"/health"),timeout=15)
             if provider.poll() is not None:
                 raise RuntimeError("Provider failed to start (possibly port already in use)")
-            gateway_env={k:v for k,v in env.items() if k!="RECALL_ORACLE_TOKEN"}
+            gateway_env={k:v for k,v in env.items() if k!="AFTERCALL_ORACLE_TOKEN"}
             gateway=subprocess.Popen([sys.executable,str(ROOT/"app.py"),"--db",str(data/"gateway.sqlite3"),
                  "--port",str(args.port),"--provider",provider_url],env=gateway_env,cwd=ROOT)
             config=until(lambda: request(gateway_url+"/api/config"),timeout=15)

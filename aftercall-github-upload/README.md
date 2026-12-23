@@ -51,7 +51,7 @@ Three isolated policies use the same sandbox workflow:
 * Stop + cancel: additionally ask the provider to cancel; ACK is explicitly not proof.
 * Aftercall verified: additionally read the authoritative provider ledger through a separate role.
 
-Historical telemetry identifiers retain the original `recall.*` namespace for trace compatibility. The project was renamed Aftercall after collecting the Sentry evidence.
+Telemetry collected before 24 December 2026 uses an earlier identifier namespace.
 
 ## Architecture
 
@@ -99,10 +99,10 @@ Git or the demo recording):
 
 ```powershell
 $env:SENTRY_DSN = "<your Sentry project's DSN>"
-$env:RECALL_MODEL = "<actual model ID>"
-$env:RECALL_MODEL_URL = "<provider's full OpenAI-compatible /chat/completions URL>"
-$env:RECALL_MODEL_PROVIDER = "openai"
-# Set RECALL_API_KEY privately using your own provider's API key, if required.
+$env:AFTERCALL_MODEL = "<actual model ID>"
+$env:AFTERCALL_MODEL_URL = "<provider's full OpenAI-compatible /chat/completions URL>"
+$env:AFTERCALL_MODEL_PROVIDER = "openai"
+# Set AFTERCALL_API_KEY privately using your own provider's API key, if required.
 ```
 
 An OpenAI-compatible model must support multiple function calls in one response. It chooses a
@@ -110,11 +110,11 @@ dependency-valid ordering from five specific sandbox functions; no arbitrary URL
 shell calls are allowed. The gateway validates the complete plan before executing any calls.
 This is a constrained batch-planning harness, not a general autonomous agent.
 
-The native Ollama adapter instead uses `RECALL_MODEL_PROVIDER=ollama` and its
+The native Ollama adapter instead uses `AFTERCALL_MODEL_PROVIDER=ollama` and its
 `/api/chat` endpoint. The model calls `schedule_procurement` with one of two
 possible middle-action orders. The scheduler expands the actual native tool
 call to a dependency-valid five-operation workflow. The deterministic
-`RECALL_REQUIRED_ORDER` policy (default `payment_first`) rejects a conflicting
+`AFTERCALL_REQUIRED_ORDER` policy (default `payment_first`) rejects a conflicting
 model choice before the gateway admits a provider operation. We measured an
 actual model failure on the inverse ordering and verified zero external jobs.
 The model's native call is distinct from the subsequent gateway tool execution

@@ -22,11 +22,11 @@ def init(service):
     sdk = sentry_sdk
     sdk.init(dsn=dsn, traces_sample_rate=1.0, send_default_pii=False,
              trace_propagation_targets=["127.0.0.1", "localhost"],
-             environment="recall-sandbox", release="recall@2.0.0",
+             environment="aftercall-sandbox", release="aftercall@2.0.0",
              server_name=service)
 
 def live_configured():
-    return bool(os.getenv("RECALL_MODEL") and os.getenv("RECALL_MODEL_URL"))
+    return bool(os.getenv("AFTERCALL_MODEL") and os.getenv("AFTERCALL_MODEL_URL"))
 
 def headers():
     if sdk:
@@ -68,12 +68,12 @@ def span(op, name, attrs=None, parent=None, root=False):
 
 def ai_attrs(run, operation, **extras):
     return {"gen_ai.operation.name": operation, "gen_ai.conversation.id": run,
-            "recall.run_id": run, **extras}
+            "aftercall.run_id": run, **extras}
 
 def plan(run):
     """One real OpenAI-compatible function-call request; no fabricated usage."""
-    model = os.environ["RECALL_MODEL"]
-    provider = os.getenv("RECALL_MODEL_PROVIDER", "openai")
+    model = os.environ["AFTERCALL_MODEL"]
+    provider = os.getenv("AFTERCALL_MODEL_PROVIDER", "openai")
     if provider == "ollama":
         return ollama_plan(run, model)
     prompt = ("You are the procurement agent for a fictional shop. Arrange a complete sandbox "
@@ -86,12 +86,12 @@ def plan(run):
     tool_defs = [{"type": "function", "function": {"name": tool,
         "description": tool.replace("_", " "), "parameters": {"type": "object",
         "properties": {}, "additionalProperties": False}}} for tool in TOOLS]
-    attrs = ai_attrs(run, "chat", **{"gen_ai.request.model": model, "gen_ai.agent.name": "Recall procurement agent",
+    attrs = ai_attrs(run, "chat", **{"gen_ai.request.model": model, "gen_ai.agent.name": "Aftercall procurement agent",
          "gen_ai.provider.name": provider, "gen_ai.input.messages": json.dumps(
             [{"role": "user", "parts": [{"type": "text", "content": prompt}]}])})
     with span("gen_ai.chat", "chat " + model, attrs) as s:
-        auth = {"Authorization": "Bearer " + os.environ["RECALL_API_KEY"]} if os.getenv("RECALL_API_KEY") else {}
-        response = request(os.environ["RECALL_MODEL_URL"], "POST",
+        auth = {"Authorization": "Bearer " + os.environ["AFTERCALL_API_KEY"]} if os.getenv("AFTERCALL_API_KEY") else {}
+        response = request(os.environ["AFTERCALL_MODEL_URL"], "POST",
             {"model": model, "messages": messages, "tools": tool_defs,
              "tool_choice": "required", "temperature": 0}, auth, timeout=60)
         message = response["choices"][0]["message"]
@@ -117,12 +117,12 @@ def plan(run):
 
 def ollama_plan(run, model):
     """A real constrained local-model tool decision and validated workflow expansion."""
-    required_order = os.getenv("RECALL_REQUIRED_ORDER", "payment_first")
+    required_order = os.getenv("AFTERCALL_REQUIRED_ORDER", "payment_first")
     if required_order not in ("payment_first","notify_first","either"):
         raise ValueError("Invalid procurement order policy")
     default_task = ("Notify supplier before payment authorization." if required_order=="notify_first" else
                     "The supplier must receive notification after the payment is authorized.")
-    task = os.getenv("RECALL_PROCUREMENT_TASK", default_task)
+    task = os.getenv("AFTERCALL_PROCUREMENT_TASK", default_task)
     prompt = ("Choose the procurement workflow for a fictional sandbox shop. "
               "Reserve stock and create an order first. The middle two actions are payment authorization "
               "and supplier notification; shipment is last. "
@@ -133,13 +133,13 @@ def ollama_plan(run, model):
         "name":"schedule_procurement","description":"Schedule the five sandbox actions in the chosen order.",
         "parameters":{"type":"object","properties":{"order":{"type":"string","enum":["payment_first","notify_first"]}},
                       "required":["order"],"additionalProperties":False}}}
-    attrs = ai_attrs(run,"chat",**{"gen_ai.request.model":model, "gen_ai.agent.name":"Recall procurement agent",
+    attrs = ai_attrs(run,"chat",**{"gen_ai.request.model":model, "gen_ai.agent.name":"Aftercall procurement agent",
         "gen_ai.provider.name":"ollama", "gen_ai.input.messages":json.dumps(
             [{"role":"user","parts":[{"type":"text","content":prompt}]}]),
         "gen_ai.tool.definitions":json.dumps([definition])})
     with span("gen_ai.chat","chat "+model,attrs) as s:
         started=time.monotonic()
-        response=request(os.environ["RECALL_MODEL_URL"],"POST",
+        response=request(os.environ["AFTERCALL_MODEL_URL"],"POST",
             {"model":model,"messages":[{"role":"user","content":prompt}],"tools":[definition],
              "stream":False,"options":{"temperature":0,"num_ctx":1024,"num_predict":128},"keep_alive":0},
             timeout=120)
@@ -157,7 +157,7 @@ def ollama_plan(run, model):
             for source,dest in (("prompt_tokens","input_tokens"),("completion_tokens","output_tokens"),("total_tokens","total_tokens")):
                 if isinstance(usage.get(source),int):
                     s.set_data("gen_ai.usage."+dest,usage[source])
-            s.set_data("recall.model_latency_ms",usage["model_latency_ms"])
+            s.set_data("aftercall.model_latency_ms",usage["model_latency_ms"])
         if len(calls)!=1 or calls[0].get("function",{}).get("name")!="schedule_procurement":
             raise ValueError("Ollama did not issue exactly one schedule_procurement call")
         args=calls[0]["function"]["arguments"]
@@ -170,8 +170,8 @@ def ollama_plan(run, model):
         if s:
             s.set_data("gen_ai.output.messages",json.dumps([{"role":"assistant","parts":[
                 {"type":"tool_call","id":call_id,"name":"schedule_procurement","arguments":args}]}]))
-            s.set_data("recall.required_order",required_order)
-            s.set_data("recall.selected_order",args["order"])
+            s.set_data("aftercall.required_order",required_order)
+            s.set_data("aftercall.selected_order",args["order"])
         if required_order!="either" and args["order"]!=required_order:
             usage.update(native_tool_call="schedule_procurement", selected_order=args["order"],
                          required_order=required_order)
